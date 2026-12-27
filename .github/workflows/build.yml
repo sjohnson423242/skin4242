@@ -3,7 +3,6 @@ name: Build and test
 on:
   push:
     branches: ["main", "claude/**"]
-  pull_request:
 
 # Read-only by default. Only the last job can write, and it runs none of the project's code.
 permissions:
@@ -46,7 +45,7 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          ./gradlew ${{ hashFiles('gradle/verification-metadata.xml') == '' && '--no-configuration-cache --write-verification-metadata sha256' || '' }} \
+          ./gradlew \
             :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest \
             :app:testDebugUnitTest :app:lintRelease --continue 2>&1 | tee build.log
       - name: Explain a failure
@@ -61,12 +60,11 @@ jobs:
           mkdir -p out/apks
           cp app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/debug/app-debug.apk \
             app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk out/apks/
-          cp gradle/verification-metadata.xml out/
           echo "sha256=$(sha256sum out/apks/app-release-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apks
-          path: out/
+          path: out/apks/
 
   emulator:
     name: Emulator tests (${{ matrix.image }})
@@ -76,7 +74,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [android-34, android-36]
+        # Android 17 is the phone this app is made for.
+        image: [android-36, android-37.0]
     env:
       GH_TOKEN: ${{ github.token }}
     permissions:
@@ -90,12 +89,14 @@ jobs:
         run: sudo chmod 666 /dev/kvm
       - name: Test on an emulator
         run: |
+          set -o pipefail
           gh run download "$GITHUB_RUN_ID" --name apks --dir /tmp/built
-          tools/emulator-tests.sh "${{ matrix.image }}" /tmp/built/apks "$PWD/out"
+          mkdir -p out
+          tools/emulator-tests.sh "${{ matrix.image }}" /tmp/built "$PWD/out" 2>&1 | tee out/run.log
       - name: Explain a failure
         if: failure()
         run: |
-          text=$(cat out/webview.txt; grep -E "^[0-9]+\)|AssertionError|Exception|^Tests run|^OK|at org.skin4242" out/tests.txt | head -80; cat out/release.txt; grep -A12 "FATAL EXCEPTION" out/release-log.txt | head -30)
+          text=$(tail -15 out/run.log; cat out/webview.txt; grep -E "^[0-9]+\)|AssertionError|Exception|^Tests run|^OK|at org.skin4242" out/tests.txt | head -80; cat out/release.txt; grep -A12 "FATAL EXCEPTION" out/release-log.txt | head -30)
           text=${text//'%'/'%25'}; text=${text//$'\r'/}; text=${text//$'\n'/'%0A'}
           echo "::error title=emulator ${{ matrix.image }}::$text"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -125,15 +126,14 @@ jobs:
         run: |
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir results
           mkdir builds && cd builds
-          cp ../results/apks/verification-metadata.xml .
           if [ "$TESTS_PASSED" = true ]; then
-            cp ../results/apks/apks/app-release-unsigned.apk .
+            cp ../results/apks/app-release-unsigned.apk .
             echo "$APK_SHA256  app-release-unsigned.apk" > SHA256SUMS
             sha256sum --check --strict SHA256SUMS
           fi
           for folder in ../results/emulator-*; do
             name=$(basename "$folder"); mkdir "$name"
-            cp -r "$folder"/{screens,release-sign-in.png,tests.txt,release.txt,webview.txt} "$name"/ || true
+            cp -r "$folder"/{screens,release-sign-in.png,run.log,tests.txt,release.txt,webview.txt} "$name"/ || true
           done
           {
             echo "Built from commit $GITHUB_SHA by run $GITHUB_RUN_ID."

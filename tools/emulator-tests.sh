@@ -10,7 +10,8 @@ out=$3
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 mkdir -p "$out"
 
-yes | "$sdk/sdkmanager" --install "emulator" "platform-tools" "$image" > /dev/null
+# "yes" ends with an error when its reader is done, which pipefail would take for a failure.
+{ yes 2> /dev/null || true; } | "$sdk/sdkmanager" --install "emulator" "platform-tools" "$image" > /dev/null
 echo no | "$sdk/avdmanager" create avd --name test --package "$image" --device pixel_6 > /dev/null
 "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
   -gpu swiftshader_indirect -memory 4096 > "$out/emulator.log" 2>&1 &
