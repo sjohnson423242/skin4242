@@ -74,7 +74,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Android 17 is the phone this app is made for.
+        # Android 17 is what the phone this app is made for runs, but Google's emulator for it can
+        # crash before the app is even opened. Only that is let through, with a warning, and only
+        # there: a failing test fails the build on every version, and Android 16 has to run.
         image: [android-36, android-37.0, android-37.2]
     env:
       GH_TOKEN: ${{ github.token }}
@@ -92,7 +94,13 @@ jobs:
           set -o pipefail
           gh run download "$GITHUB_RUN_ID" --name apks --dir /tmp/built
           mkdir -p out
-          tools/emulator-tests.sh "${{ matrix.image }}" /tmp/built "$PWD/out" 2>&1 | tee out/run.log
+          status=0
+          tools/emulator-tests.sh "${{ matrix.image }}" /tmp/built "$PWD/out" 2>&1 | tee out/run.log || status=$?
+          if [ "$status" = 75 ] && [[ "${{ matrix.image }}" == android-37* ]]; then
+            echo "::warning title=${{ matrix.image }} not tested::The emulated device kept crashing, so no test could run."
+            exit 0
+          fi
+          exit "$status"
       - name: Explain a failure
         if: failure()
         run: |
@@ -106,8 +114,9 @@ jobs:
           path: out/
 
   # Puts the test results and screenshots on the "builds" branch, replacing what was there. The
-  # unsigned APK joins them only when every test passed and it is the very file that was built. It is
-  # signed elsewhere: no signing key is ever available to GitHub.
+  # unsigned APK joins them only when every test that could run passed, Android 16's among them, and
+  # it is the very file that was built. It is signed elsewhere: no signing key is ever available to
+  # GitHub.
   save:
     name: Save to the builds branch
     needs: [page, build, emulator]
@@ -137,11 +146,11 @@ jobs:
           done
           {
             echo "Built from commit $GITHUB_SHA by run $GITHUB_RUN_ID."
-            echo "Page tests: ${{ needs.page.result }}. Emulator tests: ${{ needs.emulator.result }}."
+            echo "Page tests: ${{ needs.page.result }}. Emulators:"
             for folder in emulator-*; do
-              echo "- $folder: $(grep -hE '^(OK|Tests run)' "$folder/tests.txt" || echo 'the tests could not run')"
+              echo "- $folder: $(grep -hE '^(OK|Tests run)' "$folder/tests.txt" || echo 'NOT TESTED, see its run.log')"
             done
-            echo "An APK is here only if all of them passed. It is unsigned and cannot be installed as it is."
+            echo "An APK is here only if no test failed. It is unsigned and cannot be installed as it is."
           } > README.md
           git init -q -b builds
           git config user.name "github-actions[bot]"

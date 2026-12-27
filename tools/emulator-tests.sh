@@ -2,6 +2,8 @@
 # Runs on a GitHub runner. Starts an Android emulator, runs the app's own tests on the test build,
 # then opens the release build once, without a network, to check that it starts and says so.
 # Usage: emulator-tests.sh <android image, e.g. android-36> <folder with the APKs> <output folder>
+# Ends with status 75 when the emulated device itself does not keep running, so that no test could be
+# started. Any other status than 0 means that a test failed.
 set -euo pipefail
 
 image="system-images;$1;google_apis;x86_64"
@@ -39,15 +41,28 @@ boots() { # Waits up to 240 seconds for the device to say it has started.
   return 1
 }
 
+# Android 17's emulator images crash when the system measures the brightness behind the gesture bar.
+# With three buttons instead of that bar, it has nothing to measure.
+use_three_buttons() {
+  for _ in {1..30}; do
+    "$adb" shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton \
+      > /dev/null 2>&1 || true
+    [ "$("$adb" shell settings get secure navigation_mode 2> /dev/null | tr -d '\r')" = 0 ] && return 0
+    sleep 2
+  done
+  echo "The device kept its gesture bar"
+}
+
 # Starts the device with one way of drawing and waits until it has run for a while without its own
-# system processes restarting. ReadColorBufferDma is off because newer Android images crash on it.
+# system processes restarting.
 start_device() {
   echo "Starting the device with -gpu $1"
   "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
-    -gpu "$1" -cores 4 -memory 6144 -no-metrics -feature -ReadColorBufferDma > "$out/emulator.log" 2>&1 &
+    -gpu "$1" -cores 4 -memory 6144 -no-metrics > "$out/emulator.log" 2>&1 &
   emulator=$!
   local before
   boots || return 1
+  case $image in *android-37*) use_three_buttons ;; esac
   sleep 10
   before=$(pids)
   sleep 20
@@ -72,7 +87,7 @@ done
 if [ -z "$started" ]; then
   echo "The device did not run steadily with any way of drawing:"
   tail -20 "$out/emulator.log"
-  exit 1
+  exit 75
 fi
 "$adb" shell settings put global hide_error_dialogs 1
 for setting in window_animation_scale transition_animation_scale; do
