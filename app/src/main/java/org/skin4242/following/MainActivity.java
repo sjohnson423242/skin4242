@@ -62,7 +62,7 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
     private PageClient client;
     private PageChrome chrome;
 
-    private FrameLayout root;
+    private View root;
     private FrameLayout stage;
     private View bar;
     private View problem;
