@@ -39,25 +39,15 @@ boots() { # Waits up to 240 seconds for the device to say it has started.
   return 1
 }
 
-# On Android 17 images, the part of the system that picks a colour for the navigation handle crashes
-# without a real graphics card, and takes the whole system with it. It is not needed for these tests.
-turn_off_colour_sampling() {
-  "$adb" root > /dev/null
-  sleep 5
-  "$adb" shell 'setprop debug.sf.luma_sampling 0; setprop sys.boot_completed 0; stop; sleep 3; start'
-  boots
-}
-
 # Starts the device with one way of drawing and waits until it has run for a while without its own
-# system processes restarting.
+# system processes restarting. ReadColorBufferDma is off because newer Android images crash on it.
 start_device() {
   echo "Starting the device with -gpu $1"
   "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
-    -gpu "$1" -cores 4 -memory 6144 -no-metrics > "$out/emulator.log" 2>&1 &
+    -gpu "$1" -cores 4 -memory 6144 -no-metrics -feature -ReadColorBufferDma > "$out/emulator.log" 2>&1 &
   emulator=$!
   local before
   boots || return 1
-  if [[ $image == *android-37* ]]; then turn_off_colour_sampling || return 1; fi
   sleep 10
   before=$(pids)
   sleep 20

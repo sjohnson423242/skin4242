@@ -74,10 +74,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [android-36, android-36.1, android-37.0]
-    # Android 17's own system crashes on runners, which have no graphics card, before the app starts.
-    # It is still tried each time, and the builds branch says what happened.
-    continue-on-error: ${{ matrix.image == 'android-37.0' }}
+        # Android 17 is the phone this app is made for.
+        image: [android-36, android-37.0, android-37.2]
     env:
       GH_TOKEN: ${{ github.token }}
     permissions:
@@ -139,11 +137,11 @@ jobs:
           done
           {
             echo "Built from commit $GITHUB_SHA by run $GITHUB_RUN_ID."
-            echo "Page tests: ${{ needs.page.result }}. Required emulator tests: ${{ needs.emulator.result }}."
+            echo "Page tests: ${{ needs.page.result }}. Emulator tests: ${{ needs.emulator.result }}."
             for folder in emulator-*; do
               echo "- $folder: $(grep -hE '^(OK|Tests run)' "$folder/tests.txt" || echo 'the tests could not run')"
             done
-            echo "An APK is here only if all required tests passed. It is unsigned and cannot be installed as it is."
+            echo "An APK is here only if all of them passed. It is unsigned and cannot be installed as it is."
           } > README.md
           git init -q -b builds
           git config user.name "github-actions[bot]"
