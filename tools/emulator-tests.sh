@@ -19,9 +19,13 @@ echo no | "$sdk/avdmanager" create avd --name test --package "$image" --device p
 sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
 echo "disk.dataPartition.size=8G" >> "$ANDROID_AVD_HOME/test.avd/config.ini"
 adb="$ANDROID_HOME/platform-tools/adb"
-# (The time limit matters: without a device, adb would wait for one forever.)
-trap 'timeout 15 "$adb" logcat -b crash,system,main -d 2> /dev/null \
-  | grep -E "FATAL|WATCHDOG|Fatal signal|>>> .* <<<" | tail -40 > "$out/device.txt" || true' EXIT
+# Keeps what the device says about its own crashes. Without the time limit, adb would wait forever for
+# a device that is gone.
+save_crashes() {
+  timeout 15 "$adb" logcat -b crash,system,main -d 2> /dev/null \
+    | grep -E "FATAL|WATCHDOG|Fatal signal|Abort message|>>> .* <<<|luma" | tail -40 >> "$out/device.txt" || true
+}
+trap save_crashes EXIT
 
 pids() { "$adb" shell pidof surfaceflinger system_server 2> /dev/null | tr -d '\r'; }
 
@@ -63,12 +67,14 @@ start_device() {
     "$adb" shell input keyevent KEYCODE_HOME > /dev/null 2>&1 || true
     sleep 4
   done
+  echo "System processes before and after: $before / $(pids)"
   [ -n "$before" ] && [ "$(pids)" = "$before" ] && "$adb" shell pm path android > /dev/null
 }
 
 started=
 for gpu in swiftshader_indirect auto; do
   if start_device "$gpu"; then started=$gpu; break; fi
+  save_crashes
   "$adb" emu kill > /dev/null 2>&1 || true
   kill "$emulator" 2> /dev/null || true
   wait "$emulator" 2> /dev/null || true

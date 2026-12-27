@@ -9,7 +9,8 @@ GitHub Actions builds and tests every push (`.github/workflows/build.yml`):
 3. The app is tested on Android emulators, also against the made-up site. The release build is then
    opened once, offline, to check that it starts.
 4. The results and screenshots go to the `builds` branch, which is overwritten each time. The unsigned
-   APK is included only if every test passed.
+   APK is included only if every required test passed. Android 17 is tried but not required, because its
+   emulator crashes by itself on GitHub's machines.
 
 To do the same on a computer with the Android SDK:
 
