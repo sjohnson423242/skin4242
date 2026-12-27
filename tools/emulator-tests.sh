@@ -25,20 +25,36 @@ trap 'timeout 15 "$adb" logcat -b crash,system,main -d 2> /dev/null \
 
 pids() { "$adb" shell pidof surfaceflinger system_server 2> /dev/null | tr -d '\r'; }
 
+boots() { # Waits up to 240 seconds for the device to say it has started.
+  local waited
+  for ((waited = 0; waited < 240; waited += 5)); do
+    kill -0 "$emulator" 2> /dev/null || return 1
+    [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && return 0
+    sleep 5
+  done
+  return 1
+}
+
+# On Android 17 images, the part of the system that picks a colour for the navigation handle crashes
+# without a real graphics card, and takes the whole system with it. It is not needed for these tests.
+turn_off_colour_sampling() {
+  "$adb" root > /dev/null
+  sleep 5
+  "$adb" shell 'setprop debug.sf.luma_sampling 0; setprop sys.boot_completed 0; stop; sleep 3; start'
+  boots
+}
+
 # Starts the device with one way of drawing and waits until it has run for a while without its own
-# system processes restarting. Android 17 images crash in surfaceflinger with some of them.
+# system processes restarting.
 start_device() {
   echo "Starting the device with -gpu $1"
   "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
     -gpu "$1" -cores 4 -memory 6144 -no-metrics > "$out/emulator.log" 2>&1 &
   emulator=$!
-  local waited before
-  for ((waited = 0; waited < 240; waited += 5)); do
-    kill -0 "$emulator" 2> /dev/null || return 1
-    [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
-    sleep 5
-  done
-  [ "$waited" -lt 240 ] || return 1
+  local before
+  boots || return 1
+  if [[ $image == *android-37* ]]; then turn_off_colour_sampling || return 1; fi
+  sleep 10
   before=$(pids)
   sleep 20
   for _ in 1 2 3; do
@@ -50,12 +66,8 @@ start_device() {
   [ -n "$before" ] && [ "$(pids)" = "$before" ] && "$adb" shell pm path android > /dev/null
 }
 
-case "$1" in
-  android-37*) modes="auto swangle guest" ;;
-  *) modes="swiftshader_indirect auto" ;;
-esac
 started=
-for gpu in $modes; do
+for gpu in swiftshader_indirect auto; do
   if start_device "$gpu"; then started=$gpu; break; fi
   "$adb" emu kill > /dev/null 2>&1 || true
   kill "$emulator" 2> /dev/null || true

@@ -200,7 +200,7 @@ public class AppTest {
         String url = onMain(() -> feed().getUrl());
         assertTrue(url, url == null || !Urls.isInstagramPage(url) || url.equals(Urls.FOLLOWING));
         String body = js(feed(), "document.body.innerText.length");
-        assertTrue("page content " + body, onMain(() -> isShown(R.id.problem)) || url.equals(Urls.FOLLOWING));
+        assertTrue("page content " + body, isShown(R.id.problem) || url.equals(Urls.FOLLOWING));
     }
 
     @Test
@@ -325,7 +325,7 @@ public class AppTest {
     }
 
     private float shift() {
-        return pages() < 1 ? 0 : feed().getTranslationY();
+        return onMain(() -> pages() < 1 ? 0f : feed().getTranslationY());
     }
 
     private String feedUrl() throws Exception {
@@ -334,7 +334,7 @@ public class AppTest {
     }
 
     private boolean isShown(int id) {
-        return activity.findViewById(id).getVisibility() == View.VISIBLE;
+        return onMain(() -> activity.findViewById(id).getVisibility() == View.VISIBLE);
     }
 
     private float density() {
