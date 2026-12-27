@@ -23,6 +23,9 @@ final class PageClient extends WebViewClient {
 
         void onLoadFailed(WebView view);
 
+        /** A page outside Instagram got as far as opening. */
+        void onLeftInstagram(WebView view);
+
         void onRendererGone(WebView view);
 
         /** A link that must not open in the app. {@code tapped} is false when the page did it by itself. */
@@ -57,12 +60,12 @@ final class PageClient extends WebViewClient {
         return PageSource.intercept(view.getContext(), request);
     }
 
-    /** Third check, for redirects that the other two do not see. */
+    /** Third check, for the one case the others miss: a form post that is redirected elsewhere. */
     @Override
     public void onPageStarted(WebView view, String url, Bitmap favicon) {
         if (Urls.route(url) != Urls.Route.IN_APP && !"about:blank".equals(url)) {
             view.stopLoading();
-            host.onLoadFailed(view);
+            host.onLeftInstagram(view);
         }
     }
 

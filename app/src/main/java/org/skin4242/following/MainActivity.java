@@ -2,6 +2,7 @@ package org.skin4242.following;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -23,16 +24,12 @@ import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.WebBackForwardList;
 import android.webkit.WebChromeClient;
-import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
-
-import androidx.webkit.WebStorageCompat;
-import androidx.webkit.WebViewFeature;
 
 import org.json.JSONException;
 import org.json.JSONTokener;
@@ -169,6 +166,7 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
     private void buildPages(String url) {
         dropStories();
         discard(feed);
+        problem.setVisibility(View.GONE);
         feedScrolled = false;
         feed = newPage("feed");
         feed.setOnScrollChangeListener((view, x, y, oldX, oldY) -> onFeedScrolled(y));
@@ -184,6 +182,13 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
         view.setWebChromeClient(chrome);
         if (settings.skinOn()) WebViews.addSkin(view, kind);
         return view;
+    }
+
+    private void leaveOnlyAnEmptyPage() {
+        dropStories();
+        discard(feed);
+        feed = newPage("feed");
+        stage.addView(feed);
     }
 
     private static void discard(WebView view) {
@@ -227,6 +232,9 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
     }
 
     private void open(String url) {
+        // Loads started by the app skip the first check in PageClient, so check here too.
+        if (Urls.route(url) != Urls.Route.IN_APP) return;
+        problem.setVisibility(View.GONE);
         closeStories();
         feed.loadUrl(url);
     }
@@ -237,6 +245,7 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
             feed.scrollTo(0, 0);
             return;
         }
+        problem.setVisibility(View.GONE);
         forgetHistory = true;
         feed.loadUrl(homeUrl());
     }
@@ -312,19 +321,29 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
         }
     }
 
+    /** Throws the page away, rather than hiding it, and starts again at home. */
+    @Override
+    public void onLeftInstagram(WebView view) {
+        handler.post(() -> {
+            if (view == feed) rebuildPages(homeUrl());
+            else if (view == stories) dropStoriesAndRender();
+        });
+    }
+
     /** The system or a crash ended the page's process. The app itself carries on. */
     @Override
     public void onRendererGone(WebView view) {
         if (view != feed && view != stories) return;
         hideFullScreen();
-        String url = Urls.isInstagramPage(feedUrl) ? feedUrl : homeUrl();
+        rebuildPages(Urls.isInstagramPage(feedUrl) ? feedUrl : homeUrl());
+    }
+
+    /** Replaces both pages. When that keeps happening, stops and shows a message instead. */
+    private void rebuildPages(String url) {
         if (rebuilds.tryAcquire(SystemClock.elapsedRealtime())) {
             buildPages(url);
         } else {
-            dropStories();
-            discard(feed);
-            feed = newPage("feed");
-            stage.addView(feed);
+            leaveOnlyAnEmptyPage();
             showProblem(R.string.problem_crashing);
         }
     }
@@ -651,25 +670,13 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
                 .show();
     }
 
+    /** Has Android wipe everything the app ever stored, as "Clear storage" in Settings does. */
     private void erase() {
-        dropStories();
-        feed.stopLoading();
-        feed.clearCache(true);
-        settings.clear();
-        Runnable restart = () -> {
-            if (isDestroyed()) return;
-            forgetHistory = true;
-            buildPages(Urls.HOME);
-            toast(R.string.erased);
-        };
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) {
-            WebStorageCompat.deleteBrowsingData(WebStorage.getInstance(), restart);
-        } else {
-            WebStorage.getInstance().deleteAllData();
-            CookieManager.getInstance().removeAllCookies(done -> {
-                CookieManager.getInstance().flush();
-                restart.run();
-            });
+        // Android closes the app when it is done. Until then no page may write anything new.
+        leaveOnlyAnEmptyPage();
+        if (!getSystemService(ActivityManager.class).clearApplicationUserData()) {
+            buildPages(homeUrl());
+            toast(R.string.erase_failed);
         }
     }
 

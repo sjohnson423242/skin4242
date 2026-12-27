@@ -30,6 +30,8 @@ jobs:
     name: Build, unit tests and lint
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      apk-sha256: ${{ steps.collect.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,11 +56,13 @@ jobs:
           text=${text//'%'/'%25'}; text=${text//$'\r'/}; text=${text//$'\n'/'%0A'}
           echo "::error title=build::$text"
       - name: Collect the APKs
+        id: collect
         run: |
           mkdir -p out/apks
           cp app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/debug/app-debug.apk \
             app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk out/apks/
           cp gradle/verification-metadata.xml out/
+          echo "sha256=$(sha256sum out/apks/app-release-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apks
@@ -100,8 +104,9 @@ jobs:
           name: emulator-${{ matrix.image }}
           path: out/
 
-  # Puts the unsigned APK, its checksum and the test screenshots on the "builds" branch, replacing
-  # what was there. The APK is signed elsewhere: no signing key is ever available to GitHub.
+  # Puts the test results and screenshots on the "builds" branch, replacing what was there. The
+  # unsigned APK joins them only when every test passed and it is the very file that was built. It is
+  # signed elsewhere: no signing key is ever available to GitHub.
   save:
     name: Save to the builds branch
     needs: [page, build, emulator]
@@ -113,21 +118,27 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      TESTS_PASSED: ${{ needs.page.result == 'success' && needs.emulator.result == 'success' }}
+      APK_SHA256: ${{ needs.build.outputs.apk-sha256 }}
     steps:
       - name: Save
         run: |
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir results
           mkdir builds && cd builds
-          cp ../results/apks/apks/app-release-unsigned.apk ../results/apks/verification-metadata.xml .
+          cp ../results/apks/verification-metadata.xml .
+          if [ "$TESTS_PASSED" = true ]; then
+            cp ../results/apks/apks/app-release-unsigned.apk .
+            echo "$APK_SHA256  app-release-unsigned.apk" > SHA256SUMS
+            sha256sum --check --strict SHA256SUMS
+          fi
           for folder in ../results/emulator-*; do
             name=$(basename "$folder"); mkdir "$name"
             cp -r "$folder"/{screens,release-sign-in.png,tests.txt,release.txt,webview.txt} "$name"/ || true
           done
-          sha256sum app-release-unsigned.apk > SHA256SUMS
           {
             echo "Built from commit $GITHUB_SHA by run $GITHUB_RUN_ID."
             echo "Page tests: ${{ needs.page.result }}. Emulator tests: ${{ needs.emulator.result }}."
-            echo "The APK here is unsigned and cannot be installed as it is."
+            echo "An APK is here only if all of them passed. It is unsigned and cannot be installed as it is."
           } > README.md
           git init -q -b builds
           git config user.name "github-actions[bot]"

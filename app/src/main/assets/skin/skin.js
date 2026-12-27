@@ -186,6 +186,8 @@
   }
 
   function hideAppBanner() {
+    // This looks at the words on buttons, so it stays out of conversations.
+    if (location.pathname.startsWith('/direct/')) return;
     let found = document.querySelector('[data-skin-banner]') !== null;
     if (!found) {
       for (const control of document.querySelectorAll('button, a, [role="button"]')) {

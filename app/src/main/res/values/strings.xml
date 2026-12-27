@@ -37,7 +37,7 @@
     <string name="close">Close</string>
 
     <string name="erase_title">Sign out and erase?</string>
-    <string name="erase_message">This removes your sign-in and everything else this app has stored on this phone. Your Instagram account does not change.</string>
+    <string name="erase_message">This removes your sign-in and everything else this app has stored on this phone, then closes the app. To end the sign-in at Instagram as well, log out in Instagram\'s settings first.</string>
     <string name="erase_confirm">Erase</string>
-    <string name="erased">Signed out. Nothing is stored any more.</string>
+    <string name="erase_failed">Android did not allow that. Use Clear storage in the phone\'s app settings instead.</string>
 </resources>
