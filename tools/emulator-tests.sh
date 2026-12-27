@@ -19,7 +19,8 @@ echo no | "$sdk/avdmanager" create avd --name test --package "$image" --device p
 sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
 echo "disk.dataPartition.size=8G" >> "$ANDROID_AVD_HOME/test.avd/config.ini"
 adb="$ANDROID_HOME/platform-tools/adb"
-trap '"$adb" logcat -b crash,system,main -d 2> /dev/null \
+# (The time limit matters: without a device, adb would wait for one forever.)
+trap 'timeout 15 "$adb" logcat -b crash,system,main -d 2> /dev/null \
   | grep -E "FATAL|WATCHDOG|Fatal signal|>>> .* <<<" | tail -40 > "$out/device.txt" || true' EXIT
 
 pids() { "$adb" shell pidof surfaceflinger system_server 2> /dev/null | tr -d '\r'; }
