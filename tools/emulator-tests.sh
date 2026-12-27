@@ -8,16 +8,27 @@ image="system-images;$1;google_apis;x86_64"
 apks=$2
 out=$3
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
-mkdir -p "$out"
+# Without this, avdmanager and the emulator can disagree about where devices are kept.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$out" "$ANDROID_AVD_HOME"
 
 # "yes" ends with an error when its reader is done, which pipefail would take for a failure.
 { yes 2> /dev/null || true; } | "$sdk/sdkmanager" --install "emulator" "platform-tools" "$image" > /dev/null
 echo no | "$sdk/avdmanager" create avd --name test --package "$image" --device pixel_6 > /dev/null
 "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
   -gpu swiftshader_indirect -memory 4096 > "$out/emulator.log" 2>&1 &
+emulator=$!
 
 adb="$ANDROID_HOME/platform-tools/adb"
-timeout 300 "$adb" wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
+for ((waited = 0; ; waited += 5)); do
+  [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+  if ! kill -0 "$emulator" 2> /dev/null || [ "$waited" -ge 420 ]; then
+    echo "The emulator did not start:"
+    tail -20 "$out/emulator.log"
+    exit 1
+  fi
+  sleep 5
+done
 for setting in window_animation_scale transition_animation_scale; do
   "$adb" shell settings put global "$setting" 0
 done

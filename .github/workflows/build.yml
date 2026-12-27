@@ -96,7 +96,7 @@ jobs:
       - name: Explain a failure
         if: failure()
         run: |
-          text=$(tail -15 out/run.log; cat out/webview.txt; grep -E "^[0-9]+\)|AssertionError|Exception|^Tests run|^OK|at org.skin4242" out/tests.txt | head -80; cat out/release.txt; grep -A12 "FATAL EXCEPTION" out/release-log.txt | head -30)
+          text=$(tail -30 out/run.log; cat out/webview.txt; grep -E "^[0-9]+\)|AssertionError|Exception|^Tests run|^OK|at org.skin4242" out/tests.txt | head -80; cat out/release.txt; grep -A12 "FATAL EXCEPTION" out/release-log.txt | head -30)
           text=${text//'%'/'%25'}; text=${text//$'\r'/}; text=${text//$'\n'/'%0A'}
           echo "::error title=emulator ${{ matrix.image }}::$text"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -133,7 +133,7 @@ jobs:
           fi
           for folder in ../results/emulator-*; do
             name=$(basename "$folder"); mkdir "$name"
-            cp -r "$folder"/{screens,release-sign-in.png,run.log,tests.txt,release.txt,webview.txt} "$name"/ || true
+            cp -r "$folder"/{screens,release-sign-in.png,run.log,emulator.log,tests.txt,release.txt,webview.txt} "$name"/ || true
           done
           {
             echo "Built from commit $GITHUB_SHA by run $GITHUB_RUN_ID."
