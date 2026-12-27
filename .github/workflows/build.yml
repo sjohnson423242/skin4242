@@ -1,0 +1,45 @@
+name: Build
+
+on:
+  push:
+    branches: ["main", "claude/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+      - name: Probe
+        run: |
+          ./gradlew --no-configuration-cache --write-verification-metadata sha256 :app:assembleRelease :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintRelease --dry-run || true
+          ./gradlew --no-configuration-cache --write-verification-metadata sha256 :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintRelease || true
+          mkdir -p out/api && aar=$(find ~/.gradle -name 'webkit-1.18.0.aar' | head -1)
+          unzip -oq "$aar" -d out/api/aar && cd out/api
+          javap -cp aar/classes.jar androidx.webkit.WebViewCompat androidx.webkit.WebSettingsCompat androidx.webkit.WebStorageCompat androidx.webkit.JavaScriptExecutionWorld androidx.webkit.WebViewFeature androidx.webkit.ScriptHandler > api.txt || true
+          rm -rf aar
+          cd ../.. && cp gradle/verification-metadata.xml out/ || true
+          ls -la /dev/kvm; "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E 'system-images;android-3[5-9].*(google_apis|default);x86_64' | tee out/images.txt
+          google-chrome --version | tee out/chrome.txt; ls "$ANDROID_HOME"/platforms "$ANDROID_HOME"/build-tools | tee out/sdk.txt
+          find app/build -name '*.apk' | tee out/apks.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe
+          path: out/
