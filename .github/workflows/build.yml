@@ -31,15 +31,9 @@ jobs:
         run: |
           ./gradlew --no-configuration-cache --write-verification-metadata sha256 :app:assembleRelease :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintRelease --dry-run || true
           ./gradlew --no-configuration-cache --write-verification-metadata sha256 :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintRelease || true
-          mkdir -p out/api && aar=$(find ~/.gradle -name 'webkit-1.18.0.aar' | head -1)
-          unzip -oq "$aar" -d out/api/aar && cd out/api
-          javap -cp aar/classes.jar androidx.webkit.WebViewCompat androidx.webkit.WebSettingsCompat androidx.webkit.WebStorageCompat androidx.webkit.JavaScriptExecutionWorld androidx.webkit.WebViewFeature androidx.webkit.ScriptHandler > api.txt || true
-          rm -rf aar
-          cd ../.. && cp gradle/verification-metadata.xml out/ || true
-          ls -la /dev/kvm; "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E 'system-images;android-3[5-9].*(google_apis|default);x86_64' | tee out/images.txt
-          google-chrome --version | tee out/chrome.txt; ls "$ANDROID_HOME"/platforms "$ANDROID_HOME"/build-tools | tee out/sdk.txt
-          find app/build -name '*.apk' | tee out/apks.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: probe
-          path: out/
+          aar=$(find ~/.gradle -name 'webkit-1.18.0.aar' | head -1); mkdir -p /tmp/aar; unzip -oq "$aar" -d /tmp/aar
+          enc() { python3 -c "import sys;print(sys.stdin.read().replace('%','%25').replace('\r','').replace('\n','%0A'))"; }
+          echo "::notice title=api::$(javap -cp /tmp/aar/classes.jar androidx.webkit.WebViewCompat androidx.webkit.WebStorageCompat androidx.webkit.JavaScriptExecutionWorld | grep -E 'class|JavaScriptOnEvent|ExecutionWorld|DocumentStart|deleteBrowsing|INJECTION' | enc)"
+          echo "::notice title=bfcache::$(javap -v -cp /tmp/aar/classes.jar androidx.webkit.WebSettingsCompat | grep -A12 -E 'void setBackForwardCacheEnabled' | enc)"
+          echo "::notice title=sdk::$( { ls /dev/kvm "$ANDROID_HOME"/platforms "$ANDROID_HOME"/build-tools; google-chrome --version; "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E 'system-images;android-3[5-9].*(google_apis|default);x86_64' | awk '{print $1}'; find app/build -name '*.apk' -size +0; wc -l gradle/verification-metadata.xml; } | enc)"
+          echo "::notice title=deps::$(grep -E '<component' gradle/verification-metadata.xml | sed -E 's/.*group="([^"]*)" name="([^"]*)" version="([^"]*)".*/\1:\2:\3/' | head -400 | enc)"
