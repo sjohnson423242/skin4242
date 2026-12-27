@@ -62,6 +62,7 @@
     'reels', 'stories', 'terms', 'tv', 'web', 'your_activity',
   ]);
   const APP_PROMPTS = new Set(['use the app', 'open app', 'open in app', 'open instagram', 'get the app']);
+  const SECTIONS = ['a[href="/"]', 'a[href^="/explore"]', 'a[href^="/reels"]', 'a[href^="/direct"]'];
   const SUGGESTION_LABELS = new Set(['suggested for you', 'suggested posts']);
   const FOLLOW_LABELS = new Set(['follow']);
 
@@ -71,6 +72,7 @@
   let lastTap = 0;
   let filtersOff = false;
   let scheduled = false;
+  let lastAddress = location.href;
 
   function setAttr(element, name, value) {
     if (value === null) {
@@ -149,13 +151,15 @@
     setAttr(root(), 'data-skin-filters', filtersOff ? 'off' : 'on');
   }
 
+  function touchesBottom(box, maxHeight) {
+    return Math.abs(box.bottom - window.innerHeight) <= 40 && box.height > 0 && box.height <= maxHeight;
+  }
+
   function fixedBottomAncestor(element, maxHeight) {
     for (let node = element; node && node !== document.body; node = node.parentElement) {
       const position = getComputedStyle(node).position;
       if (position !== 'fixed' && position !== 'sticky') continue;
-      const box = node.getBoundingClientRect();
-      const atBottom = Math.abs(box.bottom - window.innerHeight) <= 40;
-      return atBottom && box.height > 0 && box.height <= maxHeight ? node : null;
+      return touchesBottom(node.getBoundingClientRect(), maxHeight) ? node : null;
     }
     return null;
   }
@@ -165,16 +169,26 @@
     return match && !NOT_USERNAMES.has(match[1].toLowerCase()) ? match[1] : null;
   }
 
+  /** The full-width strip at the bottom that links to at least two of Instagram's main sections. */
+  function siteNavAround(link) {
+    let bar = null;
+    for (let node = link.parentElement; node && node !== document.body; node = node.parentElement) {
+      const box = node.getBoundingClientRect();
+      if (box.height > 100) break;
+      if (!touchesBottom(box, 100) || box.width < window.innerWidth * 0.9) continue;
+      if (SECTIONS.filter((section) => node.querySelector(section)).length >= 2) bar = node;
+    }
+    return bar;
+  }
+
   function findSiteNav() {
     let nav = document.querySelector('[data-skin-nav]');
     if (!nav) {
-      for (const link of document.querySelectorAll('a[href^="/reels"], a[href^="/explore"]')) {
-        const bar = fixedBottomAncestor(link, 100);
-        if (bar && bar.querySelector('a[href="/"]')) {
-          nav = bar;
-          setAttr(nav, 'data-skin-nav', '');
-          break;
-        }
+      for (const link of document.querySelectorAll(SECTIONS.join())) {
+        nav = siteNavAround(link);
+        if (!nav) continue;
+        setAttr(nav, 'data-skin-nav', '');
+        break;
       }
     }
     report.nav = nav !== null;
@@ -200,6 +214,14 @@
       }
     }
     report.banner = found;
+  }
+
+  /** Notes whether the feed has moved from its top. Listens to boxes inside the page as well. */
+  function onScroll(event) {
+    const box = event.target === document ? document.scrollingElement : event.target;
+    if (!box || box.clientHeight < window.innerHeight * 0.6 || box.clientWidth < window.innerWidth * 0.8) return;
+    const scrolled = root().hasAttribute('data-skin-scrolled');
+    setAttr(root(), 'data-skin-scrolled', box.scrollTop > (scrolled ? 8 : 80) ? 'yes' : null);
   }
 
   // ---- Stories view --------------------------------------------------------
@@ -284,6 +306,9 @@
     scheduled = false;
     if (!root()) return;
     const page = pageKind();
+    // A new page starts at its top, and may not say so with a scroll event.
+    if (location.href !== lastAddress) setAttr(root(), 'data-skin-scrolled', null);
+    lastAddress = location.href;
     report.page = page;
     attempt(ensureStyles);
     setAttr(root(), 'data-skin', VIEW);
@@ -310,6 +335,7 @@
   pass();
   new MutationObserver(schedule).observe(document, { childList: true, subtree: true });
   window.addEventListener('pointerdown', () => { lastTap = Date.now(); }, { capture: true, passive: true });
+  if (VIEW === 'feed') document.addEventListener('scroll', onScroll, { capture: true, passive: true });
   window.addEventListener('resize', schedule, { passive: true });
   window.addEventListener('popstate', schedule);
   if (window.navigation) window.navigation.addEventListener('currententrychange', () => { pass(); schedule(); });

@@ -81,6 +81,8 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
     private int rowChecks;
 
     private boolean feedScrolled;
+    /** The same, but for a box that scrolls inside the page, as the page itself reports it. */
+    private boolean pageScrolled;
     private boolean keyboardOpen;
     private boolean resumed;
 
@@ -125,7 +127,7 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
         super.onResume();
         resumed = true;
         boolean stale = SystemClock.elapsedRealtime() - feedLoadedAt > STALE_AFTER_MILLIS;
-        if (feedLoadedAt != 0 && stale && atHome() && !feedScrolled && !storiesInFront()) refresh();
+        if (feedLoadedAt != 0 && stale && atHome() && !feedScrolled && !pageScrolled && !storiesInFront()) refresh();
         render();
         scheduleRowCheck(0);
     }
@@ -396,11 +398,16 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
         readFact(asked, "data-skin-tray", value -> {
             if (asked != stories) return;
             row = StoriesRow.parse(value);
-            if (row.isPresent()) rowChecks = FAST_CHECKS;
             render();
         });
-        rowChecks++;
-        scheduleRowCheck(rowChecks < FAST_CHECKS ? 500 : 2000);
+        readFact(feed, "data-skin-scrolled", value -> {
+            if (pageScrolled == "yes".equals(value)) return;
+            pageScrolled = "yes".equals(value);
+            render();
+        });
+        // Often while the row is on screen or still expected, seldom otherwise.
+        rowChecks = row.isPresent() ? 0 : rowChecks + 1;
+        scheduleRowCheck(atHome() && rowChecks < FAST_CHECKS ? 400 : 2000);
     }
 
     private void closeStories() {
@@ -450,7 +457,7 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
         if (feed == null) return;
         float density = getResources().getDisplayMetrics().density;
         boolean inFront = storiesInFront();
-        boolean rowShown = !inFront && row.isPresent() && atHome() && !feedScrolled && !keyboardOpen;
+        boolean rowShown = !inFront && row.isPresent() && atHome() && !feedScrolled && !pageScrolled && !keyboardOpen;
 
         if (stories != null) {
             stories.setTranslationY(row.isPresent() && !inFront ? -row.top * density : 0);

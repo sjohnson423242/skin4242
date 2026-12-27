@@ -83,6 +83,31 @@ test("Instagram's bottom bar and app prompt are hidden, and the bar can be broug
   await close();
 });
 
+test("Instagram's bottom bar is found when the page scrolls in a box above it", async () => {
+  const boxed = (html) => html.replace('</style>', `
+    #app { display: flex; flex-direction: column; height: 100vh; }
+    main { flex: 1; overflow-y: auto; }
+    nav.bottom { position: static !important; flex: 0 0 48px; }
+  </style>`);
+  const { page, root, close } = await open('feed', '/?variant=following', { edit: boxed });
+  assert.equal(await page.locator('nav.bottom').isVisible(), false);
+  assert.equal(await root('data-skin-scrolled'), null);
+  await page.evaluate(() => { document.querySelector('main').scrollTop = 500; });
+  await page.waitForTimeout(200);
+  assert.equal(await root('data-skin-scrolled'), 'yes');
+  await page.evaluate(() => { document.querySelector('main').scrollTop = 0; });
+  await page.waitForTimeout(200);
+  assert.equal(await root('data-skin-scrolled'), null);
+  await close();
+});
+
+test('links near the bottom that are not the bar stay visible', async () => {
+  const footer = (html) => html.replace('<div class="promo">', '<div id="footer" style="position:fixed;bottom:0;left:0;right:0;height:50px"><a href="/explore/">More</a><a href="/about/">About</a></div><div class="promo">').replaceAll('+ bottomNav()', '');
+  const { page, close } = await open('feed', '/?variant=following', { edit: footer });
+  assert.equal(await page.locator('#footer').isVisible(), true);
+  await close();
+});
+
 test('search keeps the search box and hides the suggested grid without changing its size', async () => {
   const { page, close } = await open('feed', '/explore/');
   assert.equal(await page.getByPlaceholder('Search').isVisible(), true);
@@ -170,7 +195,7 @@ test('the script makes no requests of its own', async () => {
   const { page, requests, close } = await open('feed', '/?variant=following');
   await page.waitForTimeout(1000);
   assert.deepEqual(requests.filter((url) => !url.endsWith('/favicon.ico')), [`${ORIGIN}/?variant=following`]);
-  assert.doesNotMatch(SKIN, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|document\.cookie|\.click\(|scrollTo|innerHTML|eval\(/);
+  assert.doesNotMatch(SKIN, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|document\.cookie|\.click\(|scrollTo\(|scrollTop\s*=|innerHTML|eval\(/);
   await close();
 });
 });

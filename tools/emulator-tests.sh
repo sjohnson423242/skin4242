@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs on a GitHub runner. Starts an Android emulator, runs the app's own tests on the test build,
-# then opens the release build once to check that it starts and shows Instagram's sign-in page.
+# then opens the release build once, without a network, to check that it starts and says so.
 # Usage: emulator-tests.sh <android image, e.g. android-36> <folder with the APKs> <output folder>
 set -euo pipefail
 
@@ -15,6 +15,9 @@ mkdir -p "$out" "$ANDROID_AVD_HOME"
 # "yes" ends with an error when its reader is done, which pipefail would take for a failure.
 { yes 2> /dev/null || true; } | "$sdk/sdkmanager" --install "emulator" "platform-tools" "$image" > /dev/null
 echo no | "$sdk/avdmanager" create avd --name test --package "$image" --device pixel_6 > /dev/null
+# The default leaves too little room on newer images to install anything.
+sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
+echo "disk.dataPartition.size=8G" >> "$ANDROID_AVD_HOME/test.avd/config.ini"
 "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
   -gpu swiftshader_indirect -memory 4096 > "$out/emulator.log" 2>&1 &
 emulator=$!
@@ -53,10 +56,12 @@ keytool -genkeypair -keystore /tmp/throwaway.jks -storepass throwaway -alias tes
 "$tools/apksigner" sign --ks /tmp/throwaway.jks --ks-pass pass:throwaway /tmp/release.apk
 app=org.skin4242.following
 "$adb" install -r /tmp/release.apk > /dev/null
+"$adb" shell cmd connectivity airplane-mode enable
+sleep 3
 "$adb" logcat -c
 "$adb" shell am start -W -n "$app/.MainActivity" | tee "$out/release.txt"
-sleep 20
-"$adb" exec-out screencap -p > "$out/release-sign-in.png"
+sleep 8
+"$adb" exec-out screencap -p > "$out/release-offline.png"
 "$adb" logcat -d > "$out/release-log.txt"
 "$adb" shell pidof "$app" > /dev/null && echo "release build is running" | tee -a "$out/release.txt"
 "$adb" emu kill > /dev/null || true

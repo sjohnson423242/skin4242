@@ -6,7 +6,7 @@ want, so most of the rules below are about keeping it on the phone and sending i
 | What could go wrong | What the app does | Where |
 |---|---|---|
 | A page outside Instagram opens in the app | Only four exact Instagram addresses may open, over https. This is checked when a link is followed, when a request is sent, and when a page opens. A page that still gets past is thrown away. Other links go to your browser. | `Urls`, `PageClient` |
-| A page reaches into the app | There is no bridge between pages and the app. The app reads three facts from the page and checks each one before use. | `MainActivity.readFact`, `StoriesRow` |
+| A page reaches into the app | There is no bridge between pages and the app. The app reads four small facts from the page and checks each one before use. | `MainActivity.readFact`, `StoriesRow` |
 | The script that hides posts is misused | It ships inside the app, runs only on `www.instagram.com`, and has its own JavaScript world where the phone supports that. It sends nothing, clicks nothing and never reads cookies or messages. Nothing is downloaded and run later. | `skin.js`, `WebViews.addSkin` |
 | Someone listens on the network | https only, no mixed content, only the phone's built-in certificates, and no way to continue past a bad certificate. | `network_security_config.xml`, `PageClient` |
 | The sign-in leaks through a backup | Cloud backup and phone-to-phone copying are both off. | `AndroidManifest.xml`, `data_extraction_rules.xml` |

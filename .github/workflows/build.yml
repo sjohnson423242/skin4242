@@ -75,7 +75,7 @@ jobs:
       fail-fast: false
       matrix:
         # Android 17 is the phone this app is made for.
-        image: [android-36, android-37.0]
+        image: [android-36, android-37.0, android-37.2]
     env:
       GH_TOKEN: ${{ github.token }}
     permissions:
@@ -133,7 +133,7 @@ jobs:
           fi
           for folder in ../results/emulator-*; do
             name=$(basename "$folder"); mkdir "$name"
-            cp -r "$folder"/{screens,release-sign-in.png,run.log,emulator.log,tests.txt,release.txt,webview.txt} "$name"/ || true
+            cp -r "$folder"/{screens,release-offline.png,run.log,emulator.log,tests.txt,release.txt,webview.txt} "$name"/ || true
           done
           {
             echo "Built from commit $GITHUB_SHA by run $GITHUB_RUN_ID."

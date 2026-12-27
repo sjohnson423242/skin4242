@@ -103,7 +103,7 @@ public class AppTest {
         js(stories(), "document.querySelector('.story a').click()");
         waitFor("profile in main page", () -> feedUrl().equals("https://www.instagram.com/ana/")
                 && feed().getVisibility() == View.VISIBLE);
-        waitFor("stories page back at its row", () -> stories().getUrl().equals(Urls.HOME));
+        waitFor("stories page back at its row", () -> onMain(() -> Urls.HOME.equals(stories().getUrl())));
     }
 
     @Test
@@ -113,6 +113,17 @@ public class AppTest {
         waitFor("row covered", () -> shift() == 0);
         photograph("3-scrolled");
         onMain(() -> feed().scrollTo(0, 0));
+        waitFor("row back", () -> shift() > 0);
+    }
+
+    /** Some layouts scroll a box inside the page, which Android's own scroll events do not report. */
+    @Test
+    public void scrollingInsideThePageAlsoCoversTheRow() throws Exception {
+        launchSignedIn();
+        js(feed(), "document.querySelector('#app').style.cssText='height:100vh;overflow-y:auto'");
+        js(feed(), "document.querySelector('#app').scrollTop=900");
+        waitFor("row covered", () -> shift() == 0);
+        js(feed(), "document.querySelector('#app').scrollTop=0");
         waitFor("row back", () -> shift() > 0);
     }
 
@@ -138,7 +149,11 @@ public class AppTest {
         press(R.id.button_search);
         waitFor("search", () -> feedUrl().equals(Urls.SEARCH));
         waitForPage(feed(), "nav.bottom a");
-        js(feed(), "document.querySelector('nav.bottom a').click()");
+        // A real tap: Chromium's Back skips pages that were left without one.
+        js(feed(), "document.documentElement.toggleAttribute('data-skin-sitenav',true)");
+        SystemClock.sleep(500);
+        Rect at = onScreen(feed());
+        device.click(at.left + Math.round(at.width() * 0.09f), at.bottom - Math.round(24 * density()));
         waitFor("sorted home", () -> feedUrl().equals(Urls.FOLLOWING));
         device.pressBack();
         waitFor("back leaves home", () -> feedUrl().equals(Urls.SEARCH));
@@ -213,6 +228,7 @@ public class AppTest {
         launchSignedIn();
         press(R.id.button_messages);
         waitFor("messages", () -> feedUrl().equals(Urls.INBOX));
+        waitForPage(feed(), "textarea");
         MainActivity old = activity;
         Instrumentation.ActivityMonitor starts =
                 instrumentation.addMonitor(MainActivity.class.getName(), null, false);

@@ -7,7 +7,7 @@ GitHub Actions builds and tests every push (`.github/workflows/build.yml`):
 1. `tests/page` runs the page script in Chrome against a made-up copy of Instagram's layout.
 2. Gradle builds the app, runs the unit tests and treats every lint warning as an error.
 3. The app is tested on Android emulators, also against the made-up site. The release build is then
-   opened once to check that it starts.
+   opened once, offline, to check that it starts.
 4. The results and screenshots go to the `builds` branch, which is overwritten each time. The unsigned
    APK is included only if every test passed.
 
