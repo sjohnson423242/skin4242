@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test site</title>
+<!--
+  A made-up stand-in for Instagram's mobile site, used only by tests. It copies the parts of the
+  layout that skin.js depends on, as described by projects that work with the real site. It proves
+  the app does what it should with that layout. It cannot prove that Instagram still uses it.
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111; }
+  header.top { height: 44px; border-bottom: 1px solid #ddd; padding: 10px; }
+  .tray { display: flex; gap: 10px; overflow-x: auto; height: 104px; padding: 10px; }
+  .tile { position: relative; flex: 0 0 66px; height: 84px; font-size: 11px; text-align: center; }
+  .tile canvas, .tile img { position: absolute; left: 0; top: 0; width: 66px; height: 66px; border-radius: 50%; }
+  .tile span { position: absolute; top: 68px; left: 0; width: 66px; }
+  article { border-bottom: 1px solid #ddd; padding-bottom: 12px; }
+  article header { display: flex; gap: 8px; padding: 10px; align-items: center; }
+  .photo { height: 320px; background: linear-gradient(#9cd, #357); }
+  nav.bottom { position: fixed; left: 0; right: 0; bottom: 0; height: 48px; background: #fff; border-top: 1px solid #ddd; display: flex; justify-content: space-around; align-items: center; }
+  nav.bottom img { width: 24px; height: 24px; }
+  .promo { position: fixed; left: 0; right: 0; bottom: 0; height: 60px; background: #eef; padding: 16px; z-index: 2; }
+  .story { position: fixed; inset: 0; background: #135; color: #fff; padding: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+  .grid a { height: 120px; background: #ace; }
+  [role=dialog] { position: fixed; inset: 20% 10%; background: #fff; border: 1px solid #333; padding: 20px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+const PICTURE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="66" height="66"><rect width="66" height="66" fill="#c96"/></svg>');
+const app = document.getElementById('app');
+const query = () => new URLSearchParams(location.search);
+
+const post = (id, author, extra = '', follow = false) => `
+  <article data-test="${id}">
+    <header><a href="/${author}/">${author}</a>${follow ? ' <button>Follow</button>' : ''}</header>
+    <div class="photo"></div>${extra}<p>Post ${id}</p>
+  </article>`;
+
+const tile = (name) => `
+  <div role="button" tabindex="0" aria-label="Story by ${name}, not seen" data-story="${name}" class="tile">
+    <canvas width="66" height="66"></canvas><img alt="" src="${PICTURE}"><span>${name}</span>
+  </div>`;
+
+const bottomNav = () => `
+  <nav class="bottom">
+    <a href="/">Home</a><a href="/explore/">Search</a><a href="/reels/">Reels</a>
+    <div role="button" tabindex="0">+</div><a href="/test.person/"><img alt="Profile" src="${PICTURE}"></a>
+  </nav>`;
+
+function forYou() {
+  return `<header class="top"><a href="/">Logo</a> <a href="/direct/inbox/">Messages</a></header>
+    <main><div><div>
+      <div class="tray">
+        <div role="button" tabindex="0" class="tile" data-dialog aria-label="Add to story"><img alt="" src="${PICTURE}"><span>Your story</span></div>
+        ${tile('ana')}${tile('ben')}${tile('cleo')}${tile('dev')}${tile('eli')}
+      </div>
+      <div class="posts">${post('mixed-1', 'stranger', '', true)}${post('mixed-2', 'ana')}${post('mixed-3', 'stranger2', '', true)}</div>
+      <div class="loader">Loading</div>
+    </div></div></main>`;
+}
+
+function following() {
+  return `<header class="top"><a href="/">Following</a></header>
+    <main><div class="posts">
+      ${post('followed-1', 'ana')}
+      ${post('ad', 'brand', '<a href="https://shop.example/?enable_persistent_cta=true">Shop now</a>')}
+      ${post('followed-2', 'ben')}
+      ${post('unfollowed', 'stranger', '', true)}
+      ${post('suggested', 'other', '<span>Suggested for you</span>')}
+      ${post('followed-3', 'cleo')}${post('followed-4', 'dev')}${post('followed-5', 'eli')}
+      <a id="outside" href="https://l.instagram.com/?u=https%3A%2F%2Fexample.org%2Fpage&amp;e=x">Outside link</a>
+    </div></main>
+    <div class="promo"><button>Use the app</button></div>`;
+}
+
+function render() {
+  const path = location.pathname;
+  let body;
+  if (path === '/') body = (query().get('variant') === 'following' ? following() : forYou()) + bottomNav();
+  else if (path.startsWith('/stories/')) body = `<section class="story"><button data-close aria-label="Close">Close</button><h1>Story of ${path.split('/')[2]}</h1><a href="/${path.split('/')[2]}/">Open profile</a></section>`;
+  else if (path === '/explore/') body = `<main><input aria-label="Search input" placeholder="Search"><div class="grid">${'<a href="/p/abc/"></a>'.repeat(12)}</div></main>` + bottomNav();
+  else if (path === '/direct/inbox/') body = '<main><h1>Inbox</h1><textarea aria-label="Message"></textarea></main>';
+  else if (path === '/accounts/login/') body = '<main><form><input name="username"><input type="password" name="password"><button>Log in</button></form></main>';
+  else body = `<main><h1>Page ${path}</h1><input type="file" multiple></main>` + bottomNav();
+  app.innerHTML = body;
+}
+
+function go(url) {
+  history.pushState({}, '', url);
+  render();
+}
+
+document.addEventListener('click', (event) => {
+  const story = event.target.closest('[data-story]');
+  const link = event.target.closest('a[href]');
+  if (story) go(`/stories/${story.dataset.story}/1001/`);
+  else if (event.target.closest('[data-close]')) go('/');
+  else if (event.target.closest('[data-dialog]')) {
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.textContent = 'Add to your story';
+    document.body.append(dialog);
+  } else if (link && link.origin === location.origin) {
+    event.preventDefault();
+    go(link.getAttribute('href'));
+  }
+});
+window.addEventListener('popstate', render);
+render();
+</script>
+</body>
+</html>

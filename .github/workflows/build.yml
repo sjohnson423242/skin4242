@@ -1,0 +1,161 @@
+name: Build and test
+
+on:
+  push:
+    branches: ["main", "claude/**"]
+
+# Read-only by default. Only the last job can write, and it runs none of the project's code.
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  page:
+    name: Page script tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test skin.js in Chrome
+        working-directory: tests/page
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm test
+
+  build:
+    name: Build, unit tests and lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      apk-sha256: ${{ steps.collect.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+      - name: Build
+        run: |
+          set -o pipefail
+          ./gradlew \
+            :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest \
+            :app:testDebugUnitTest :app:lintRelease --continue 2>&1 | tee build.log
+      - name: Explain a failure
+        if: failure()
+        run: |
+          text=$(grep -E "error:|warning:|Error:|Warning:|FAILED|\* What went wrong|^>|Test.*>" build.log | head -60; find app/build/reports -name 'lint-results*.txt' -exec cat {} + | head -120)
+          text=${text//'%'/'%25'}; text=${text//$'\r'/}; text=${text//$'\n'/'%0A'}
+          echo "::error title=build::$text"
+      - name: Collect the APKs
+        id: collect
+        run: |
+          mkdir -p out/apks
+          cp app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/debug/app-debug.apk \
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk out/apks/
+          echo "sha256=$(sha256sum out/apks/app-release-unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apks
+          path: out/apks/
+
+  emulator:
+    name: Emulator tests (${{ matrix.image }})
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        # Android 17 is what the phone this app is made for runs, but Google's emulator for it can
+        # crash before the app is even opened. Only that is let through, with a warning, and only
+        # there: a failing test fails the build on every version, and Android 16 has to run.
+        image: [android-36, android-37.0, android-37.2]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Let the emulator use hardware acceleration
+        run: sudo chmod 666 /dev/kvm
+      - name: Test on an emulator
+        run: |
+          set -o pipefail
+          gh run download "$GITHUB_RUN_ID" --name apks --dir /tmp/built
+          mkdir -p out
+          status=0
+          tools/emulator-tests.sh "${{ matrix.image }}" /tmp/built "$PWD/out" 2>&1 | tee out/run.log || status=$?
+          if [ "$status" = 75 ] && [[ "${{ matrix.image }}" == android-37* ]]; then
+            echo "::warning title=${{ matrix.image }} not tested::The emulated device kept crashing, so no test could run."
+            exit 0
+          fi
+          exit "$status"
+      - name: Explain a failure
+        if: failure()
+        run: |
+          text=$(tail -30 out/run.log; tail -25 out/device.txt; cat out/webview.txt; grep -E "^[0-9]+\)|AssertionError|Exception|^Tests run|^OK|at org.skin4242" out/tests.txt | head -80; cat out/release.txt; grep -A12 "FATAL EXCEPTION" out/release-log.txt | head -30)
+          text=${text//'%'/'%25'}; text=${text//$'\r'/}; text=${text//$'\n'/'%0A'}
+          echo "::error title=emulator ${{ matrix.image }}::$text"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: emulator-${{ matrix.image }}
+          path: out/
+
+  # Puts the test results and screenshots on the "builds" branch, replacing what was there. The
+  # unsigned APK joins them only when every test that could run passed, Android 16's among them, and
+  # it is the very file that was built. It is signed elsewhere: no signing key is ever available to
+  # GitHub.
+  save:
+    name: Save to the builds branch
+    needs: [page, build, emulator]
+    if: always() && github.event_name == 'push' && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TESTS_PASSED: ${{ needs.page.result == 'success' && needs.emulator.result == 'success' }}
+      APK_SHA256: ${{ needs.build.outputs.apk-sha256 }}
+    steps:
+      - name: Save
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir results
+          mkdir builds && cd builds
+          if [ "$TESTS_PASSED" = true ]; then
+            cp ../results/apks/app-release-unsigned.apk .
+            echo "$APK_SHA256  app-release-unsigned.apk" > SHA256SUMS
+            sha256sum --check --strict SHA256SUMS
+          fi
+          for folder in ../results/emulator-*; do
+            name=$(basename "$folder"); mkdir "$name"
+            cp -r "$folder"/{screens,release-offline.png,run.log,emulator.log,device.txt,tests.txt,release.txt,webview.txt} "$name"/ || true
+          done
+          {
+            echo "Built from commit $GITHUB_SHA by run $GITHUB_RUN_ID."
+            echo "Page tests: ${{ needs.page.result }}. Emulators:"
+            for folder in emulator-*; do
+              echo "- $folder: $(grep -hE '^(OK|Tests run)' "$folder/tests.txt" || echo 'NOT TESTED, see its run.log')"
+            done
+            echo "An APK is here only if no test failed. It is unsigned and cannot be installed as it is."
+          } > README.md
+          git init -q -b builds
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Build of $GITHUB_SHA"
+          gh auth setup-git
+          git push -q --force "https://github.com/$GITHUB_REPOSITORY.git" builds

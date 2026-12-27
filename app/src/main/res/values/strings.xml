@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Following</string>
+
+    <string name="home">Home</string>
+    <string name="search">Search</string>
+    <string name="messages">Messages</string>
+    <string name="profile">Profile</string>
+    <string name="more">More</string>
+
+    <string name="stories">Stories</string>
+    <string name="activity">Notifications</string>
+    <string name="create">New post</string>
+    <string name="saved">Saved posts</string>
+    <string name="favorites">Favorites feed</string>
+    <string name="settings">Instagram settings</string>
+    <string name="refresh">Refresh</string>
+    <string name="stories_row">Stories on the home screen</string>
+    <string name="site_bar">Instagram\'s own bottom bar</string>
+    <string name="skin">Following-only view</string>
+    <string name="report">Layout report</string>
+    <string name="erase">Sign out and erase</string>
+
+    <string name="problem_offline">Instagram did not load. Check your connection and try again.</string>
+    <string name="problem_crashing">Instagram\'s page keeps closing. Update \"Android System WebView\" in the Play Store, then try again.</string>
+    <string name="retry">Try again</string>
+
+    <string name="webview_outdated">Update \"Android System WebView\" in the Play Store to get the following-only view.</string>
+    <string name="outside_blocked">Stopped a page outside Instagram from opening by itself.</string>
+    <string name="no_browser">No browser is available to open this link.</string>
+    <string name="create_hint">Tap + in Instagram\'s own bar to post. You can hide the bar again under More.</string>
+    <string name="profile_hint">Tap your picture in Instagram\'s own bar once. This button will work after that.</string>
+    <string name="stories_sign_in">Sign in to see stories.</string>
+
+    <string name="report_title">Layout report</string>
+    <string name="copy">Copy</string>
+    <string name="close">Close</string>
+
+    <string name="erase_title">Sign out and erase?</string>
+    <string name="erase_message">This removes your sign-in and everything else this app has stored on this phone, then closes the app. To end the sign-in at Instagram as well, log out in Instagram\'s settings first.</string>
+    <string name="erase_confirm">Erase</string>
+    <string name="erase_failed">Android did not allow that. Use Clear storage in the phone\'s app settings instead.</string>
+</resources>
