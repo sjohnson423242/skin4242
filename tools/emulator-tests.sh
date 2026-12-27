@@ -19,7 +19,7 @@ echo no | "$sdk/avdmanager" create avd --name test --package "$image" --device p
 sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
 echo "disk.dataPartition.size=8G" >> "$ANDROID_AVD_HOME/test.avd/config.ini"
 "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
-  -gpu swiftshader_indirect -memory 4096 > "$out/emulator.log" 2>&1 &
+  -gpu swiftshader_indirect -cores 4 -memory 6144 -no-metrics > "$out/emulator.log" 2>&1 &
 emulator=$!
 
 adb="$ANDROID_HOME/platform-tools/adb"
@@ -32,6 +32,13 @@ for ((waited = 0; ; waited += 5)); do
   fi
   sleep 5
 done
+# Whatever happens next, keep what the device says about its own crashes.
+trap '"$adb" logcat -b crash,system,main -d 2> /dev/null \
+  | grep -E "FATAL|WATCHDOG|lowmemorykiller|system_server.*(died|crash)|Fatal signal|>>> .* <<<" | tail -40 > "$out/device.txt" || true' EXIT
+# A new device is busy for a while after it says it has started.
+"$adb" shell settings put global hide_error_dialogs 1
+sleep 45
+until "$adb" shell pm path android > /dev/null 2>&1; do sleep 5; done
 for setting in window_animation_scale transition_animation_scale; do
   "$adb" shell settings put global "$setting" 0
 done

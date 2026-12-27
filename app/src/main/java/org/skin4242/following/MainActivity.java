@@ -309,7 +309,8 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
             feed.clearHistory();
         }
         applySiteBar();
-        rememberUsername();
+        // Instagram fills in its bottom bar, which names the account, a moment after the page loads.
+        handler.postDelayed(this::rememberUsername, 1500);
         if (atHome()) startStories();
         render();
     }
@@ -405,6 +406,7 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
             pageScrolled = "yes".equals(value);
             render();
         });
+        rememberUsername();
         // Often while the row is on screen or still expected, seldom otherwise.
         rowChecks = row.isPresent() ? 0 : rowChecks + 1;
         scheduleRowCheck(atHome() && rowChecks < FAST_CHECKS ? 400 : 2000);
@@ -654,7 +656,9 @@ public final class MainActivity extends Activity implements PageClient.Host, Pag
     }
 
     private void rememberUsername() {
-        readFact(feed, "data-skin-profile", settings::setUsername);
+        readFact(feed, "data-skin-profile", name -> {
+            if (name != null && !name.equals(settings.username())) settings.setUsername(name);
+        });
     }
 
     private void showSiteBar(boolean on) {

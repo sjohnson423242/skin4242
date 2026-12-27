@@ -145,13 +145,16 @@ public class AppTest {
 
     @Test
     public void instagramsOwnHomeLinkLeadsToTheFollowingFeed() throws Exception {
+        instrumentation.getTargetContext().getSharedPreferences("settings", 0).edit()
+                .putBoolean("site_bar", true).commit();
         launchSignedIn();
         press(R.id.button_search);
         waitFor("search", () -> feedUrl().equals(Urls.SEARCH));
         waitForPage(feed(), "nav.bottom a");
-        // A real tap: Chromium's Back skips pages that were left without one.
-        js(feed(), "document.documentElement.toggleAttribute('data-skin-sitenav',true)");
+        waitFor("Instagram's bar", () -> "\"flex\"".equals(
+                js(feed(), "getComputedStyle(document.querySelector('nav.bottom')).display")));
         SystemClock.sleep(500);
+        // A real tap: Chromium's Back skips pages that were left without one.
         Rect at = onScreen(feed());
         device.click(at.left + Math.round(at.width() * 0.09f), at.bottom - Math.round(24 * density()));
         waitFor("sorted home", () -> feedUrl().equals(Urls.FOLLOWING));
@@ -297,7 +300,11 @@ public class AppTest {
         launch();
         waitFor("stories row", () -> shift() > 0);
         waitForPage(feed(), "article");
-        SystemClock.sleep(500);
+        waitFor("everything at rest", () -> {
+            float before = shift();
+            SystemClock.sleep(500);
+            return before > 0 && shift() == before;
+        });
     }
 
     private FrameLayout stage() {
