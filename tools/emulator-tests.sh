@@ -18,27 +18,54 @@ echo no | "$sdk/avdmanager" create avd --name test --package "$image" --device p
 # The default leaves too little room on newer images to install anything.
 sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/test.avd/config.ini"
 echo "disk.dataPartition.size=8G" >> "$ANDROID_AVD_HOME/test.avd/config.ini"
-"$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
-  -gpu swiftshader_indirect -cores 4 -memory 6144 -no-metrics > "$out/emulator.log" 2>&1 &
-emulator=$!
-
 adb="$ANDROID_HOME/platform-tools/adb"
-for ((waited = 0; ; waited += 5)); do
-  [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
-  if ! kill -0 "$emulator" 2> /dev/null || [ "$waited" -ge 420 ]; then
-    echo "The emulator did not start:"
-    tail -20 "$out/emulator.log"
-    exit 1
-  fi
-  sleep 5
-done
-# Whatever happens next, keep what the device says about its own crashes.
 trap '"$adb" logcat -b crash,system,main -d 2> /dev/null \
-  | grep -E "FATAL|WATCHDOG|lowmemorykiller|system_server.*(died|crash)|Fatal signal|>>> .* <<<" | tail -40 > "$out/device.txt" || true' EXIT
-# A new device is busy for a while after it says it has started.
+  | grep -E "FATAL|WATCHDOG|Fatal signal|>>> .* <<<" | tail -40 > "$out/device.txt" || true' EXIT
+
+pids() { "$adb" shell pidof surfaceflinger system_server 2> /dev/null | tr -d '\r'; }
+
+# Starts the device with one way of drawing and waits until it has run for a while without its own
+# system processes restarting. Android 17 images crash in surfaceflinger with some of them.
+start_device() {
+  echo "Starting the device with -gpu $1"
+  "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data \
+    -gpu "$1" -cores 4 -memory 6144 -no-metrics > "$out/emulator.log" 2>&1 &
+  emulator=$!
+  local waited before
+  for ((waited = 0; waited < 240; waited += 5)); do
+    kill -0 "$emulator" 2> /dev/null || return 1
+    [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+    sleep 5
+  done
+  [ "$waited" -lt 240 ] || return 1
+  before=$(pids)
+  sleep 20
+  for _ in 1 2 3; do
+    "$adb" shell am start -a android.settings.SETTINGS > /dev/null 2>&1 || true
+    sleep 6
+    "$adb" shell input keyevent KEYCODE_HOME > /dev/null 2>&1 || true
+    sleep 4
+  done
+  [ -n "$before" ] && [ "$(pids)" = "$before" ] && "$adb" shell pm path android > /dev/null
+}
+
+case "$1" in
+  android-37*) modes="auto swangle guest" ;;
+  *) modes="swiftshader_indirect auto" ;;
+esac
+started=
+for gpu in $modes; do
+  if start_device "$gpu"; then started=$gpu; break; fi
+  "$adb" emu kill > /dev/null 2>&1 || true
+  kill "$emulator" 2> /dev/null || true
+  wait "$emulator" 2> /dev/null || true
+done
+if [ -z "$started" ]; then
+  echo "The device did not run steadily with any way of drawing:"
+  tail -20 "$out/emulator.log"
+  exit 1
+fi
 "$adb" shell settings put global hide_error_dialogs 1
-sleep 45
-until "$adb" shell pm path android > /dev/null 2>&1; do sleep 5; done
 for setting in window_animation_scale transition_animation_scale; do
   "$adb" shell settings put global "$setting" 0
 done
