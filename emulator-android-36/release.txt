@@ -1,0 +1,8 @@
+Starting: Intent { cmp=org.skin4242.following/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: org.skin4242.following/.MainActivity
+TotalTime: 1166
+WaitTime: 1167
+Complete
+release build is running

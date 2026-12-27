@@ -1,0 +1,25 @@
+Starting the device with -gpu swiftshader_indirect
+System processes before and after: 1729 1800 / 1729 5344
+Starting the device with -gpu auto
+System processes before and after: 1812 1884 / 4374
+The device did not run steadily with any way of drawing:
+INFO         | Scanning /run/user/1001/avd/running/3194/jwks/53ca1173-3c1d-4d69-8198-5d73f28b8347 for jwk keys.
+INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+INFO         | Advertising in: /run/user/1001/avd/running/pid_3194.ini
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Successfully initialized netsim WiFi
+INFO         | Activated packet streamer for uwb emulation
+INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
+INFO         | setDisplayActiveConfig: id:0, 1080x2400
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+INFO         | Boot completed in 42678 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+ERROR        | Failed to find ColorBuffer: 222
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | Wait for emulator (pid 3194) 20 seconds to shutdown gracefully before kill;you can set environment variable ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL(in seconds) to change the default value (20 seconds)
+
+USER_INFO    | Snapshots have been disabled by the user, save request is ignored.
+INFO         | Saving snapshot 'default_boot' took 0 ms
+INFO         | removeAll
+WARNING      | Netsim Wifi dns:///localhost:39425 is gone due to Stream removed (CANCELLED)

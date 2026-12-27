@@ -1,0 +1,8 @@
+
+org.skin4242.following.AppTest:................
+
+Time: 96.69
+
+OK (16 tests)
+
+

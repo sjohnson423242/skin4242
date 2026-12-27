@@ -1,0 +1,21 @@
+Starting the device with -gpu swiftshader_indirect
+System processes before and after: 543 678 / 543 678
+    versionName=133.0.6943.137
+
+org.skin4242.following.AppTest:................
+
+Time: 96.69
+
+OK (16 tests)
+
+
+/sdcard/Android/data/org.skin4242.following.debug/files/screens/: 6 files pulled, 0 skipped. 1.4 MB/s (108730 bytes in 0.072s)
+All files should be loaded. Notifying the device.
+Starting: Intent { cmp=org.skin4242.following/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: org.skin4242.following/.MainActivity
+TotalTime: 1166
+WaitTime: 1167
+Complete
+release build is running

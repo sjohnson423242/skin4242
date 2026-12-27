@@ -1,0 +1,46 @@
+12-27 15:26:58.169   518   592 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 592 (RegionSampling), pid 518 (surfaceflinger)
+12-27 15:26:58.943  1667  1667 F DEBUG   : pid: 518, ppid: 1, tid: 592, name: RegionSampling  >>> /system/bin/surfaceflinger <<<
+12-27 15:26:58.943  1667  1667 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
+12-27 15:26:58.992  1438  1463 E AndroidRuntime: FATAL EXCEPTION: UiThreadHelper
+12-27 15:27:12.792  1754  1800 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 1800 (RegionSampling), pid 1754 (surfaceflinger)
+12-27 15:27:13.142  3069  3069 F DEBUG   : pid: 1754, ppid: 1, tid: 1800, name: RegionSampling  >>> /system/bin/surfaceflinger <<<
+12-27 15:27:13.142  3069  3069 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
+12-27 15:27:13.838  3149  3149 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-27 15:27:19.772  3989  4038 E AndroidRuntime: FATAL EXCEPTION: BG Thread #1
+12-27 15:28:00.292  3229  3474 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 3474 (TaskSnapshotPer), pid 3229 (system_server)
+12-27 15:28:01.478  6622  6622 F DEBUG   : pid: 3229, ppid: 3149, tid: 3474, name: TaskSnapshotPer  >>> system_server <<<
+12-27 15:28:01.478  6622  6622 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
+12-27 15:28:01.593  4257  4257 E AndroidRuntime: FATAL EXCEPTION: main
+12-27 15:28:01.597  4257  4257 E DeviceDoctorHandler: FATAL EXCEPTION: main
+12-27 15:28:01.670  3809  4606 E AndroidRuntime: FATAL EXCEPTION: GoogleLocationService
+12-27 15:28:01.679  3809  4606 E DeviceDoctorHandler: FATAL EXCEPTION: GoogleLocationService
+12-27 15:28:01.690  3507  3616 E AndroidRuntime: FATAL EXCEPTION: SysUiBg
+12-27 15:28:01.708  3507  4099 E AndroidRuntime: FATAL EXCEPTION: SharedConnectivityManager
+12-27 15:28:02.856  6776  6776 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-27 15:28:48.100   532   613 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 613 (RegionSampling), pid 532 (surfaceflinger)
+12-27 15:28:48.285  1674  1674 F DEBUG   : pid: 532, ppid: 1, tid: 613, name: RegionSampling  >>> /system/bin/surfaceflinger <<<
+12-27 15:28:48.285  1674  1674 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
+12-27 15:28:48.320  1467  1514 E AndroidRuntime: FATAL EXCEPTION: UiThreadHelper
+12-27 15:28:54.492  1704  1755 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 1755 (RegionSampling), pid 1704 (surfaceflinger)
+12-27 15:28:54.675  2580  2580 F DEBUG   : pid: 1704, ppid: 1, tid: 1755, name: RegionSampling  >>> /system/bin/surfaceflinger <<<
+12-27 15:28:54.675  2580  2580 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
+12-27 15:28:54.717  2037  2037 E AndroidRuntime: FATAL EXCEPTION: main
+12-27 15:28:54.747  2179  2222 E AndroidRuntime: FATAL EXCEPTION: UiThreadHelper
+12-27 15:29:00.765  2633  2676 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 2676 (RegionSampling), pid 2633 (surfaceflinger)
+12-27 15:29:01.071  3451  3451 F DEBUG   : pid: 2633, ppid: 1, tid: 2676, name: RegionSampling  >>> /system/bin/surfaceflinger <<<
+12-27 15:29:01.071  3451  3451 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
+12-27 15:29:01.168  3109  3167 E AndroidRuntime: FATAL EXCEPTION: UiThreadHelper
+12-27 15:29:01.760  3486  3486 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-27 15:29:46.635  3605  3841 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 3841 (TaskSnapshotPer), pid 3605 (system_server)
+12-27 15:29:49.338  7035  7035 F DEBUG   : pid: 3605, ppid: 3486, tid: 3841, name: TaskSnapshotPer  >>> system_server <<<
+12-27 15:29:49.338  7035  7035 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
+12-27 15:29:49.530  4052  5265 E AndroidRuntime: FATAL EXCEPTION: lowpool[8]
+12-27 15:29:49.535  4052  4531 E AndroidRuntime: FATAL EXCEPTION: netscheduler-queue-handler
+12-27 15:29:49.583  4630  4714 E AndroidRuntime: FATAL EXCEPTION: GoogleApiHandler
+12-27 15:29:49.594  3886  4254 E AndroidRuntime: FATAL EXCEPTION: SharedConnectivityManager
+12-27 15:29:49.596  4937  5078 E AndroidRuntime: FATAL EXCEPTION: GoogleApiHandler
+12-27 15:29:49.634  4492  4492 E AndroidRuntime: FATAL EXCEPTION: main
+12-27 15:29:49.870  4444  4632 E AndroidRuntime: FATAL EXCEPTION: [com.google.android.gms.chimera.container.intentoperation.GmsIntentOperationChimeraService-Executor] idle
+12-27 15:29:49.871  4444  6511 E AndroidRuntime: FATAL EXCEPTION: [com.google.android.gms.chimera.container.intentoperation.GmsIntentOperationChimeraService-Executor] idle
+12-27 15:29:49.872  4042  4081 E AndroidRuntime: FATAL EXCEPTION: launcher-loader
+12-27 15:29:50.749  7172  7172 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<

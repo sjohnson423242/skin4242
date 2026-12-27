@@ -1,0 +1,23 @@
+12-27 15:26:47.463   515   601 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 601 (RegionSampling), pid 515 (surfaceflinger)
+12-27 15:26:47.956  1708  1708 F DEBUG   : pid: 515, ppid: 1, tid: 601, name: RegionSampling  >>> /system/bin/surfaceflinger <<<
+12-27 15:26:47.956  1708  1708 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
+12-27 15:26:48.061  1425  1452 E AndroidRuntime: FATAL EXCEPTION: UiThreadHelper
+12-27 15:27:48.835  1800  2031 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 2031 (TaskSnapshotPer), pid 1800 (system_server)
+12-27 15:27:52.009  5191  5191 F DEBUG   : pid: 1800, ppid: 1724, tid: 2031, name: TaskSnapshotPer  >>> system_server <<<
+12-27 15:27:52.009  5191  5191 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
+12-27 15:27:52.600  2168  2236 E AndroidRuntime: FATAL EXCEPTION: launcher-loader
+12-27 15:27:52.656  2055  2055 E AndroidRuntime: FATAL EXCEPTION: main
+12-27 15:27:52.676  2298  5141 E AndroidRuntime: FATAL EXCEPTION: lowpool[17]
+12-27 15:27:52.692  2298  5141 E DeviceDoctorHandler: FATAL EXCEPTION: lowpool[17]
+12-27 15:27:52.706  2165  2320 E AndroidRuntime: FATAL EXCEPTION: android.telephony.worker
+12-27 15:27:53.817  5277  5277 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-27 15:28:47.671   520   585 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 585 (RegionSampling), pid 520 (surfaceflinger)
+12-27 15:28:47.882  1792  1792 F DEBUG   : pid: 520, ppid: 1, tid: 585, name: RegionSampling  >>> /system/bin/surfaceflinger <<<
+12-27 15:28:47.882  1792  1792 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
+12-27 15:29:19.883  1812  1860 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 1860 (RegionSampling), pid 1812 (surfaceflinger)
+12-27 15:29:20.130  4336  4336 F DEBUG   : pid: 1812, ppid: 1, tid: 1860, name: RegionSampling  >>> /system/bin/surfaceflinger <<<
+12-27 15:29:20.130  4336  4336 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
+12-27 15:29:21.247  4366  4366 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-27 15:30:01.391  4451  4731 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 4731 (TaskSnapshotPer), pid 4451 (system_server)
+12-27 15:30:05.039  7403  7403 F DEBUG   : pid: 4451, ppid: 4366, tid: 4731, name: TaskSnapshotPer  >>> system_server <<<
+12-27 15:30:05.039  7403  7403 F DEBUG   : Abort message: 'Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma'
